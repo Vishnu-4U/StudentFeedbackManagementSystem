@@ -1,0 +1,22 @@
+# Java build output
+*.class
+/out/
+/tests-out/
+
+# Local SQLite databases and migration backups
+*.db
+*.db-journal
+*.db-shm
+*.db-wal
+/backups/
+
+# Logs and temporary files
+*.log
+*.tmp
+
+# IDE and operating system files
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db
