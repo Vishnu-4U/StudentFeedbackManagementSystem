@@ -27,9 +27,10 @@ public final class RosterVerifier {
                 case MISMATCH ->
                     """
                     Roster record found but it DIFFERS from the registration:
-                    """
-                      + "  Name:       " + (nameMatches ? "matches" : "roster says '" + entry.name() + "'") + "\n"
-                      + "  Department: " + (departmentMatches ? "matches" : "roster says '" + entry.department() + "'");
+                                            Name:       %s
+                                            Department: %s""".formatted(
+                                                        nameMatches ? "matches" : "roster says '" + entry.name() + "'",
+                                                        departmentMatches ? "matches" : "roster says '" + entry.department() + "'");
             };
         }
     }
