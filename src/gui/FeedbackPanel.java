@@ -52,10 +52,17 @@ class FeedbackPanel extends JPanel implements Refreshable {
         this.analytics = new AnalyticsRepository(db);
         this.requester = requester;
 
-        setLayout(new BorderLayout(8, 8));
-        setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
+        setLayout(new BorderLayout(12, 12));
+        setBackground(new Color(246, 247, 252));
+        setBorder(BorderFactory.createEmptyBorder(16, 16, 16, 16));
 
-        JPanel top = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 4));
+        JPanel page = new JPanel(new BorderLayout(12, 12));
+        page.setOpaque(false);
+        JPanel top = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 9));
+        top.setBackground(Color.WHITE);
+        top.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(new Color(232, 234, 242)),
+                BorderFactory.createEmptyBorder(5, 10, 5, 10)));
         if (requester instanceof Admin) {
             top.add(new JLabel("Faculty:"));
             top.add(facultyBox);
@@ -68,25 +75,53 @@ class FeedbackPanel extends JPanel implements Refreshable {
         top.add(measureBox);
         JButton refresh = new JButton("Refresh");
         refresh.addActionListener(e -> refresh());
+        refresh.setBackground(new Color(91, 55, 205));
+        refresh.setForeground(Color.WHITE);
+        refresh.setFocusPainted(false);
         top.add(refresh);
-        add(top, BorderLayout.NORTH);
+        page.add(top, BorderLayout.NORTH);
 
-        // Overview: summary + the two single-slice charts
-        summary.setBorder(BorderFactory.createEmptyBorder(4, 6, 8, 6));
-        JPanel charts = new JPanel(new GridLayout(1, 2, 10, 0));
-        charts.add(categoryChart);
-        charts.add(distributionChart);
-        JPanel overview = new JPanel(new BorderLayout());
-        overview.add(summary, BorderLayout.NORTH);
-        overview.add(charts, BorderLayout.CENTER);
+        // Overview: compact KPI cards and the rating charts.
+        JPanel overview = new JPanel();
+        overview.setOpaque(false);
+        overview.setLayout(new BoxLayout(overview, BoxLayout.Y_AXIS));
+        JPanel metrics = new JPanel(new GridLayout(1, 3, 12, 0));
+        metrics.setOpaque(false);
+        metrics.add(new InsightCard("TOTAL RESPONSES", "—", "Anonymous submissions", new Color(91, 55, 205), "▤"));
+        metrics.add(new InsightCard("AVERAGE RATING", "—", "Across rating categories", new Color(238, 151, 55), "★"));
+        metrics.add(new InsightCard("PRIVACY THRESHOLD", "—", "Minimum responses required", new Color(39, 174, 126), "✓"));
+        overview.add(metrics);
+        overview.add(Box.createVerticalStrut(12));
+        JPanel charts = new JPanel(new GridLayout(1, 2, 12, 0));
+        charts.setOpaque(false);
+        charts.add(chartCard(categoryChart));
+        charts.add(chartCard(distributionChart));
+        charts.setPreferredSize(new Dimension(850, 300));
+        charts.setMaximumSize(new Dimension(Integer.MAX_VALUE, 300));
+        overview.add(charts);
+        summary.setForeground(new Color(80, 88, 110));
+        summary.setFont(new Font("SansSerif", Font.PLAIN, 12));
+        summary.setBorder(BorderFactory.createEmptyBorder(12, 4, 4, 4));
+        overview.add(summary);
+        inner.setBackground(Color.WHITE);
         inner.addTab("Summary & Ratings", overview);
 
         if (requester instanceof Admin) {
             inner.addTab("Faculty Comparison", wrap(facultyChart, facultyNote));
         }
         inner.addTab("Course Comparison", wrap(courseChart, courseNote));
-        inner.addTab("Anonymous Comments", new JScrollPane(UiUtil.table(commentModel)));
-        add(inner, BorderLayout.CENTER);
+        JPanel comments = new JPanel(new BorderLayout());
+        comments.setBackground(Color.WHITE);
+        comments.setBorder(BorderFactory.createEmptyBorder(12, 12, 12, 12));
+        JLabel commentsTitle = new JLabel("Anonymous student comments");
+        commentsTitle.setFont(new Font("SansSerif", Font.BOLD, 14));
+        commentsTitle.setForeground(new Color(35, 42, 65));
+        comments.add(commentsTitle, BorderLayout.NORTH);
+        comments.add(new JScrollPane(UiUtil.table(commentModel)), BorderLayout.CENTER);
+        inner.addTab("Anonymous Comments", comments);
+        inner.setBorder(BorderFactory.createLineBorder(new Color(232, 234, 242)));
+        page.add(inner, BorderLayout.CENTER);
+        add(page, BorderLayout.CENTER);
 
         UiUtil.setLabels(measureBox, m -> m.label);
         facultyBox.addActionListener(e -> { if (!updating) { reloadCourses(); runQuery(); } });
@@ -96,9 +131,48 @@ class FeedbackPanel extends JPanel implements Refreshable {
         refresh();
     }
 
+    private static JComponent chartCard(JComponent chart) {
+        JPanel card = new JPanel(new BorderLayout());
+        card.setBackground(Color.WHITE);
+        card.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(new Color(232, 234, 242)),
+                BorderFactory.createEmptyBorder(8, 8, 8, 8)));
+        chart.setBorder(BorderFactory.createEmptyBorder(8, 8, 8, 8));
+        card.add(chart, BorderLayout.CENTER);
+        return card;
+    }
+
+    private static class InsightCard extends JPanel {
+        private final JLabel value = new JLabel("—");
+        InsightCard(String title, String initial, String note, Color accent, String symbol) {
+            setOpaque(true); setBackground(Color.WHITE);
+            setLayout(new BorderLayout(8, 6));
+            setBorder(BorderFactory.createCompoundBorder(
+                    BorderFactory.createLineBorder(new Color(232, 234, 242)),
+                    BorderFactory.createEmptyBorder(12, 14, 12, 14)));
+            JLabel heading = new JLabel(title);
+            heading.setFont(new Font("SansSerif", Font.BOLD, 10));
+            heading.setForeground(new Color(115, 123, 145));
+            JLabel icon = new JLabel(symbol, SwingConstants.CENTER);
+            icon.setOpaque(true); icon.setBackground(new Color(accent.getRed(), accent.getGreen(), accent.getBlue(), 25));
+            icon.setForeground(accent); icon.setFont(new Font("SansSerif", Font.BOLD, 20));
+            icon.setPreferredSize(new Dimension(38, 38));
+            value.setText(initial); value.setFont(new Font("SansSerif", Font.BOLD, 23)); value.setForeground(new Color(35, 42, 65));
+            JLabel detail = new JLabel(note); detail.setFont(new Font("SansSerif", Font.PLAIN, 10)); detail.setForeground(new Color(115, 123, 145));
+            JPanel left = new JPanel(); left.setOpaque(false); left.setLayout(new BoxLayout(left, BoxLayout.Y_AXIS));
+            left.add(heading); left.add(Box.createVerticalStrut(7)); left.add(value); left.add(Box.createVerticalStrut(3)); left.add(detail);
+            add(left, BorderLayout.CENTER); add(icon, BorderLayout.EAST);
+        }
+        void setValue(String text) { value.setText(text); }
+    }
+
     private static JPanel wrap(BarChartPanel chart, JLabel note) {
-        JPanel p = new JPanel(new BorderLayout(0, 6));
-        p.add(chart, BorderLayout.CENTER);
+        JPanel p = new JPanel(new BorderLayout(0, 8));
+        p.setBackground(new Color(246, 247, 252));
+        p.setBorder(BorderFactory.createEmptyBorder(14, 14, 14, 14));
+        p.add(chartCard(chart), BorderLayout.CENTER);
+        note.setForeground(new Color(115, 123, 145));
+        note.setFont(new Font("SansSerif", Font.PLAIN, 11));
         p.add(note, BorderLayout.SOUTH);
         return p;
     }
@@ -177,10 +251,12 @@ class FeedbackPanel extends JPanel implements Refreshable {
         }
 
         if (!a.hasData()) {
+            resetMetricCards();
             showMessage("No feedback has been submitted yet for the selected filters.");
             return;
         }
         if (!a.enoughData()) {
+            resetMetricCards();
             showMessage("Only " + a.total() + " response" + (a.total() == 1 ? "" : "s") + " match these filters. "
                     + "Results appear once at least " + a.minResponses()
                     + " responses exist, so that individual students cannot be recognised.");
@@ -195,6 +271,14 @@ class FeedbackPanel extends JPanel implements Refreshable {
         }
         sb.append("</html>");
         summary.setText(sb.toString());
+        Double average = null;
+        double sum = 0; int valid = 0;
+        for (Double value : a.categoryAverages()) if (value != null) { sum += value; valid++; }
+        if (valid > 0) average = sum / valid;
+        JPanel metrics = (JPanel) ((JPanel) inner.getComponentAt(0)).getComponent(0);
+        ((InsightCard) metrics.getComponent(0)).setValue(String.valueOf(a.total()));
+        ((InsightCard) metrics.getComponent(1)).setValue(average == null ? "—" : String.format("%.2f / 5", average));
+        ((InsightCard) metrics.getComponent(2)).setValue(String.valueOf(a.minResponses()));
 
         List<String> names = List.of(FeedbackAnalytics.CATEGORY_NAMES);
         categoryChart.setData(names, java.util.Arrays.asList(a.categoryAverages()));
@@ -222,6 +306,11 @@ class FeedbackPanel extends JPanel implements Refreshable {
         }
         note.setText(hidden == 0 ? " " : hidden + " " + what + (hidden == 1 ? " is" : "s are")
                 + " not shown because of fewer than " + min + " responses (anonymity protection).");
+    }
+
+    private void resetMetricCards() {
+        JPanel metrics = (JPanel) ((JPanel) inner.getComponentAt(0)).getComponent(0);
+        for (int i = 0; i < metrics.getComponentCount(); i++) ((InsightCard) metrics.getComponent(i)).setValue("—");
     }
 
     private void showMessage(String msg) {

@@ -36,6 +36,10 @@ public class Main {
         }
     }
 
+    // ---------------------------------------------------------------
+    // LOGIN
+    // ---------------------------------------------------------------
+
     private static void login() {
         System.out.print("Username: ");
         String username = sc.nextLine().trim();
@@ -45,6 +49,7 @@ public class Main {
         try {
             User user = engine.authenticate(username, password);
 
+           
             user.displayDashboardHeader();
 
             switch (user) {
@@ -57,6 +62,10 @@ public class Main {
             System.out.println(e.getMessage());
         }
     }
+
+    // ---------------------------------------------------------------
+    // ADMIN DASHBOARD
+    // ---------------------------------------------------------------
 
     private static void adminMenu(Admin admin) {
         System.out.println("\nWelcome, " + admin.getName() + "!");
@@ -272,6 +281,10 @@ public class Main {
         }
     }
 
+    // ---------------------------------------------------------------
+    // FACULTY DASHBOARD
+    // ---------------------------------------------------------------
+
     private static void facultyMenu(Faculty faculty) {
         boolean loggedIn = true;
         while (loggedIn) {
@@ -317,6 +330,7 @@ public class Main {
             return;
         }
 
+        // Group by course for a readable report.
         for (Course course : engine.getCoursesByFaculty(faculty)) {
             System.out.println("\nCourse: " + course.getCourseName());
             System.out.println("----------------------------------");
@@ -342,6 +356,10 @@ public class Main {
         System.out.printf("%nAverage Teaching Rating: %.1f%n", avgTeaching);
         System.out.printf("Average Material Rating: %.1f%n", avgMaterial);
     }
+
+    // ---------------------------------------------------------------
+    // STUDENT DASHBOARD
+    // ---------------------------------------------------------------
 
     private static void studentMenu(Student student) {
         boolean loggedIn = true;
@@ -403,26 +421,29 @@ public class Main {
         }
     }
 
+    // ---------------------------------------------------------------
+    // SAMPLE DATA
+    // ---------------------------------------------------------------
+
+    /** Fixed, documented demo accounts. This engine is in-memory and never opens SQLite. */
     private static void loadSampleData() {
-        String adminPw = randomPassword();
-        String studentPw = randomPassword();
-        engine.registerAdmin(new Admin("A1", "System Admin", "admin", PasswordUtil.hash(adminPw)));
-
-        engine.addFaculty("1", "Gargi", "gargi", PasswordUtil.hash(randomPassword()));
-        engine.addFaculty("2", "Shandry", "shandry", PasswordUtil.hash(randomPassword()));
-
-        engine.addStudent("S1", "Vishnu", "vishnu", PasswordUtil.hash(studentPw));
-        System.out.println("[DEMO ONLY] admin password: " + adminPw + "   student 'vishnu' password: " + studentPw);
+        engine.registerAdmin(new Admin("A1", "System Admin", "admin", PasswordUtil.hash("Admin@123")));
+        engine.addFaculty("1", "Gargi", "gargi", PasswordUtil.hash("Faculty@123"));
+        engine.addFaculty("2", "Shandry", "shandry", PasswordUtil.hash("Faculty@123"));
+        engine.addStudent("S1", "Vishnu", "vishnu", PasswordUtil.hash("Student@123"));
+        System.out.println("\nCONSOLE DEMO LOGINS (in-memory only; nothing is saved):");
+        System.out.println("  admin   / Admin@123");
+        System.out.println("  gargi   / Faculty@123");
+        System.out.println("  shandry / Faculty@123");
+        System.out.println("  vishnu  / Student@123\n");
 
         try {
             engine.addCourse("CS01", "Object Oriented Programming", "1");
             engine.addCourse("CS02", "Data Structures and Algorithms", "2");
         } catch (UserNotFoundException e) {
+            // Will not happen with the sample data above.
             System.out.println("Error loading sample data: " + e.getMessage());
         }
     }
 
-    private static String randomPassword() {
-        return "Demo" + java.util.UUID.randomUUID().toString().substring(0, 8) + "1";
-    }
 }

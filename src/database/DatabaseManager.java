@@ -7,6 +7,10 @@ import services.FeedbackSystemEngine;
 import services.RosterVerifier;
 
 import java.io.IOException;
+import java.net.URL;
+import java.net.URLClassLoader;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.sql.*;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
@@ -60,18 +64,61 @@ public class DatabaseManager implements AutoCloseable {
         }
     }
 
-    /** Loads the SQLite driver with a message that says exactly what to do when it is missing. */
-    public static void loadDriver() {
+    /** Loads the driver from the class path, or discovers a JDBC jar in nearby lib folders. */
+    public static synchronized void loadDriver() {
         try {
             Class.forName("org.sqlite.JDBC");
-        } catch (ClassNotFoundException e) {
-            throw new DatabaseException(
-                    """
-                    The SQLite JDBC driver was not found.
-                    Put the sqlite-jdbc jar into the 'lib' folder of the project and start the program with
-                    run.bat (Windows) or run.sh (Linux/macOS), or use the class path  out"""
-                    + java.io.File.pathSeparator + "lib/*", e);
+            return;
+        } catch (ClassNotFoundException ignored) {
+            // A plain `javac GuiMain.java && java GuiMain` launch has no external class path.
         }
+        Path cwd = Path.of("").toAbsolutePath().normalize();
+        List<Path> candidates = List.of(cwd.resolve("lib"), cwd.resolve("../lib").normalize(),
+                cwd.resolve("../../lib").normalize());
+        for (Path folder : candidates) {
+            if (!Files.isDirectory(folder)) continue;
+            try (var files = Files.list(folder)) {
+                Optional<Path> jar = files.filter(f -> f.getFileName().toString().toLowerCase(Locale.ROOT).startsWith("sqlite-jdbc")
+                        && f.getFileName().toString().toLowerCase(Locale.ROOT).endsWith(".jar")).findFirst();
+                if (jar.isPresent()) {
+                    URLClassLoader loader = new URLClassLoader(new URL[]{jar.get().toUri().toURL()},
+                            ClassLoader.getPlatformClassLoader());
+                    Class<?> driverClass = Class.forName("org.sqlite.JDBC", true, loader);
+                    Driver delegate = (Driver) driverClass.getDeclaredConstructor().newInstance();
+                    DriverManager.registerDriver(new DriverShim(delegate));
+                    return;
+                }
+            } catch (Exception ex) {
+                throw new DatabaseException("Found a SQLite JDBC jar but could not load it from " + folder
+                        + ": " + ex.getMessage() + "\nCurrent folder: " + cwd, ex);
+            }
+        }
+        throw new DatabaseException("""
+                The SQLite JDBC driver was not found.
+                Place the sqlite-jdbc jar in lib/ (or ../lib or ../../lib) and use run.bat/run.sh,
+                or add lib/* to the class path.
+                Current folder: %s
+                """.formatted(cwd), null);
+    }
+
+    /** DriverManager filters drivers by class loader; this system-loader shim delegates to the jar loader. */
+    private static final class DriverShim implements Driver {
+        private final Driver delegate;
+        DriverShim(Driver delegate) { this.delegate = delegate; }
+        @Override
+        public Connection connect(String url, Properties info) throws SQLException { return delegate.connect(url, info); }
+        @Override
+        public boolean acceptsURL(String url) throws SQLException { return delegate.acceptsURL(url); }
+        @Override
+        public DriverPropertyInfo[] getPropertyInfo(String url, Properties info) throws SQLException { return delegate.getPropertyInfo(url, info); }
+        @Override
+        public int getMajorVersion() { return delegate.getMajorVersion(); }
+        @Override
+        public int getMinorVersion() { return delegate.getMinorVersion(); }
+        @Override
+        public boolean jdbcCompliant() { return delegate.jdbcCompliant(); }
+        @Override
+        public java.util.logging.Logger getParentLogger() throws SQLFeatureNotSupportedException { return delegate.getParentLogger(); }
     }
 
     /** Text about an automatic upgrade that just happened (null if none). */

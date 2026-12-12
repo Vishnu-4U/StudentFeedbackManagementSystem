@@ -1,30 +1,71 @@
-# Student Feedback Management System (Java Swing + SQLite)
+# Student Feedback Management System
 
-## Run (no JDBC problems)
-Needs a JDK 21+. The SQLite driver jar is already in `lib/` (any version works, no version number is used in the commands).
+Java 21+, Swing GUI, SQLite (`sqlite-jdbc` in `lib/`). The project retains two independent launchers:
 
-- Windows: double-click `run.bat` (or run it in a terminal)
-- Linux/macOS: `./run.sh`
+- `GuiMain` — Swing application backed by `feedback.db`.
+- `Main` — console demonstration backed only by in-memory data. It never opens or writes the SQLite database.
 
-Both scripts compile everything into `out/` and start `GuiMain` from the project folder.
-Manual commands: `javac -cp "lib/*" -d out <all .java files>` and `java -cp "out:lib/*" GuiMain` (Windows: `out;lib\*`).
-The driver is loaded with `Class.forName("org.sqlite.JDBC")`; if the jar is missing you get a clear message telling you what to do.
+## Launch
 
-## First start
-* An old `feedback.db` is upgraded automatically; a copy is saved first in `backups/`.
-  Old users stay approved, old feedback is kept (made anonymous), passwords become salted hashes.
-* The old default admin (`admin` / `admin123`) must choose a new password at its first login.
-* On a brand-new database the program asks you to create the administrator (no built-in password).
+From the project folder:
 
-## Roles
-* **Student**: registers (status PENDING, cannot log in) -> admin approves -> profile, courses, submit feedback, feedback status, help.
-* **Admin**: summary, approval requests, students, college roster, feedback analytics, courses, faculty, feedback periods.
-* **Faculty**: assigned courses, anonymous reports and charts for own courses only.
+- Windows: `run.bat gui` or `run.bat console` (run `run.bat` with no argument to choose interactively).
+- Linux/macOS: `./run.sh gui` or `./run.sh console` (run `./run.sh` with no argument to choose interactively).
+
+The scripts compile source into `out/` and run the selected launcher. Manual class-path launch is also supported:
+
+```sh
+javac -cp "lib/*" -d out <all source files>
+java -cp "out;lib/*" GuiMain   # Windows
+java -cp "out:lib/*" GuiMain   # Linux/macOS
+```
+
+From `src/`, the GUI can also be compiled/launched without specifying a class path; the application searches `lib/`, `../lib/`, and `../../lib/` for the SQLite JDBC jar and registers a JDBC driver bridge:
+
+```sh
+javac GuiMain.java
+java GuiMain
+```
+
+## Fixed console demo accounts
+
+These credentials are for the in-memory console demo only and are printed when it starts:
+
+| Role | Username | Password |
+|---|---|---|
+| Admin | `admin` | `Admin@123` |
+| Faculty | `gargi` | `Faculty@123` |
+| Faculty | `shandry` | `Faculty@123` |
+| Student | `vishnu` | `Student@123` |
+
+They are not inserted into the GUI database. A new GUI database still requires first-time admin setup. An existing legacy default admin is still required to change the old password on login.
+
+## Updated dashboard UI
+
+The admin Summary tab now uses a modern card-based dashboard built with Java Swing and Java2D (no web frontend). It displays approved students, faculty, courses, anonymous feedback responses, pending approvals, category averages, rating distribution, faculty rating overview, and a system snapshot. All figures are read from the existing SQLite database through the current application services and analytics repository.
+
+## Existing application features
+
+- Student self-registration remains `PENDING` until administrator approval.
+- Approval supports roster comparison, manual verification method/note, approver/time, duplicate prevention and rejection reason.
+- Optional college roster with CSV import; anonymous feedback with category ratings, optional comments and database-enforced one-per-student/course/period receipts.
+- Minimum-response privacy threshold, filters and Java2D analytics; faculty access is limited to its own courses.
+- Salted PBKDF2 password hashes, prepared SQL statements, validation, role checks and five-failure login lockout.
+- Database schema upgrades run automatically after creating a timestamped backup under `backups/`.
 
 ## Tests
-`tests/SystemTests.java` (57 checks, run on a copy of the database) and `tests/gui/GuiSmokeTest.java`.
+
+Run from the project folder after compiling:
+
+```sh
+mkdir -p tests-out
+javac -cp "out:lib/*" -d tests-out tests/SystemTests.java tests/gui/GuiSmokeTest.java
+java -cp "out:lib/*:tests-out" SystemTests feedback.db
+java -cp "out:lib/*:tests-out" gui.GuiSmokeTest feedback.db /tmp/sffs-gui-shots
 ```
-javac -cp "out:lib/*" -d tests-out tests/SystemTests.java
-java  -cp "out:lib/*:tests-out" SystemTests feedback.db
+
+`SystemTests` contains 57 checks and runs against a temporary copy of the database. The GUI smoke test renders the dashboards and requires a desktop session (or `xvfb-run` on Linux), for example:
+
+```sh
+xvfb-run -a java -cp "out:lib/*:tests-out" gui.GuiSmokeTest feedback.db /tmp/sffs-gui-shots
 ```
-`Main.java` is the old console demo (in-memory, random demo passwords printed at start).

@@ -10,13 +10,8 @@ import java.util.Map;
 import java.util.Set;
 import models.*;
 
-/**
- * In-memory copy of users and courses (loaded from the database at startup).
- * Passwords are only ever held as salted hashes.
- *
- * Feedback: in GUI mode feedback is stored anonymously in the database and never loaded here.
- * The in-memory feedback list below is only used by the console demo (Main).
- */
+
+ 
 public class FeedbackSystemEngine implements FeedbackManageable {
 
     private static final int MAX_FAILED_LOGINS = 5;

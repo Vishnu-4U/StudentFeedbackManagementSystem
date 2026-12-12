@@ -1,12 +1,17 @@
 package database;
 
-import java.sql.*;
-import java.util.*;
 import models.*;
 import models.FeedbackAnalytics.CommentRow;
 import models.FeedbackAnalytics.Group;
 
+import java.sql.*;
+import java.util.*;
 
+/**
+ * Read-only statistics for the charts. Everything is calculated by SQL from the real feedback table.
+ * Role check: admins see everything, a faculty member only their own courses, students nothing.
+ * Groups, summaries and comments are withheld when fewer than "min_responses" answers exist.
+ */
 public class AnalyticsRepository {
 
     private final DatabaseManager db;

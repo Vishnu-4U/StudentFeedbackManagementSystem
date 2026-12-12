@@ -36,7 +36,7 @@ class AdminFrame extends DashboardFrame {
         this.db = db;
         this.admin = admin;
         this.feedbackPanel = new FeedbackPanel(engine, db, admin);
-        this.summaryPanel = new AdminSummaryPanel(engine, db);
+        this.summaryPanel = new AdminSummaryPanel(engine, db, admin);
 
         tabs.addTab("Summary", summaryPanel);
         tabs.addTab("Student Approval Requests", new ApprovalPanel(engine, db, admin, this::refreshAll));

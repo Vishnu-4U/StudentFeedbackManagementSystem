@@ -18,6 +18,7 @@ final class AccountDialogs {
 
     /** Student self-registration. The new account is saved as PENDING and cannot log in yet. */
     static boolean registerStudent(Component parent, FeedbackSystemEngine engine, DatabaseManager db) {
+        JTextField studentIdField = new JTextField(20);
         JTextField name = new JTextField(20);
         JTextField regNo = new JTextField(20);
         JComboBox<String> dept = new JComboBox<>(departments(engine, db));
@@ -33,12 +34,13 @@ final class AccountDialogs {
 
         while (true) {
             if (!UiUtil.showForm(parent, "Student Registration",
-                    new String[]{"Full name:", "Register number:", "Department:", "Year:", "Semester:",
+                    new String[]{"Student ID:", "Full name:", "Register number:", "Department:", "Year:", "Semester:",
                             "Username:", "Password:", "Confirm password:", ""},
-                    new JComponent[]{name, regNo, dept, year, semester, username, password, confirm, note})) {
+                    new JComponent[]{studentIdField, name, regNo, dept, year, semester, username, password, confirm, note})) {
                 return false;
             }
             try {
+                String sid = Validator.studentId(studentIdField.getText());
                 String n = Validator.name(name.getText());
                 String reg = Validator.regNo(regNo.getText());
                 String d = Validator.department(String.valueOf(dept.getSelectedItem()));
@@ -51,8 +53,7 @@ final class AccountDialogs {
                 }
                 Validator.password(pw, u);
 
-                Student student = new Student("S" + UUID.randomUUID().toString().substring(0, 8).toUpperCase(),
-                        n, u, PasswordUtil.hash(pw));
+                Student student = new Student(sid, n, u, PasswordUtil.hash(pw));
                 student.setProfile(reg, d, y, s);
                 student.setStatus(Student.Status.PENDING);
                 engine.addStudent(student);               // checks duplicate username / register number
