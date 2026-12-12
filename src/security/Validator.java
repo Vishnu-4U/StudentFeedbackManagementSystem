@@ -12,6 +12,15 @@ public final class Validator {
 
     private Validator() {}
 
+    /** Student ID typed by the student: 1-20 letters, digits, '-' or '_'. */
+    public static String studentId(String value) {
+        String v = value == null ? "" : value.trim();
+        if (!v.matches("[A-Za-z0-9_-]{1,20}")) {
+            throw new IllegalArgumentException("Student ID is required: 1-20 letters, digits, '-' or '_'.");
+        }
+        return v;
+    }
+
     public static String name(String value) {
         String v = collapse(value);
         if (!NAME.matcher(v).matches()) {

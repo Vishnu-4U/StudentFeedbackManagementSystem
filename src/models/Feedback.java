@@ -1,9 +1,5 @@
 package models;
 
-/**
- * One anonymous feedback response. It deliberately has NO reference to the student.
- * (Console demo mode keeps these in memory; the GUI stores them in the database.)
- */
 public class Feedback {
 
     private final Course course;

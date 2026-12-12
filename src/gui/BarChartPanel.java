@@ -1,10 +1,10 @@
 package gui;
 
-import javax.swing.*;
 import java.awt.*;
 import java.util.List;
+import javax.swing.*;
 
-/** A small vertical bar chart drawn with Java2D (no external chart library needed). */
+
 class BarChartPanel extends JPanel {
 
     private static final Color[] COLORS = {
@@ -12,7 +12,7 @@ class BarChartPanel extends JPanel {
             new Color(234, 67, 53), new Color(142, 68, 173), new Color(0, 172, 193)};
 
     private final String title;
-    private final double fixedMax;          // 0 = choose automatically
+    private final double fixedMax;          
     private final boolean wholeNumbers;
     private List<String> labels = List.of();
     private List<Double> values = List.of();
@@ -27,7 +27,7 @@ class BarChartPanel extends JPanel {
         setBorder(BorderFactory.createLineBorder(new Color(210, 210, 210)));
     }
 
-    /** A null value draws no bar and the text "n/a". */
+    
     void setData(List<String> labels, List<Double> values) {
         this.labels = labels;
         this.values = values;

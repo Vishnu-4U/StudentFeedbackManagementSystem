@@ -1,9 +1,9 @@
 package models;
 
-/** Filters for the analysis screens. A null field means "all". */
+
 public record FeedbackFilter(String facultyId, String courseCode, Integer periodId, Measure measure) {
 
-    /** What the comparison charts and the distribution chart are based on. */
+   
     public enum Measure {
         ALL("All categories (mean)", null),
         OVERALL("Overall", "overall_rating"),

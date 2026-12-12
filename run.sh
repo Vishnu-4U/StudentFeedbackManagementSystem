@@ -1,17 +1,20 @@
 #!/usr/bin/env bash
-# Compiles the project and starts the Swing GUI. Run from anywhere: ./run.sh
+set -e
 cd "$(dirname "$0")" || exit 1
-
-if ! command -v javac >/dev/null 2>&1; then
-  echo "javac not found. Install a JDK (version 21 or newer) and try again." >&2
-  exit 1
+command -v javac >/dev/null 2>&1 || { echo "javac not found. Install JDK 21 or newer." >&2; exit 1; }
+mode="${1:-}"
+if [[ -z "$mode" ]]; then
+  echo "Choose launch mode:"
+  echo "  1. GUI"
+  echo "  2. Console demo"
+  read -r -p "Enter 1 or 2 [1]: " choice
+  [[ "$choice" == "2" ]] && mode=console || mode=gui
 fi
-if ! ls lib/sqlite-jdbc*.jar >/dev/null 2>&1; then
-  echo "No sqlite-jdbc jar in the lib folder. Put the sqlite-jdbc jar into lib/ and run again." >&2
-  exit 1
-fi
-
+case "$mode" in gui|console) ;; *) echo "Usage: ./run.sh [gui|console]" >&2; exit 2 ;; esac
 mkdir -p out
-# Classpath lib/* picks up whatever sqlite-jdbc version is in lib/ (no version number needed).
-javac -encoding UTF-8 -cp "lib/*" -d out $(find src -name "*.java") || { echo "Compilation failed." >&2; exit 1; }
-exec java -cp "out:lib/*" GuiMain
+javac -encoding UTF-8 -cp 'lib/*' -d out $(find src -name '*.java' -print)
+if [[ "$mode" == console ]]; then
+  exec java -cp 'out:lib/*' Main
+else
+  exec java -cp 'out:lib/*' GuiMain
+fi
